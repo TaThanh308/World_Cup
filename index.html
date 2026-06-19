@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chuyển văn bản thành giọng nói tiếng Việt</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .header { margin-bottom: 1.5rem; }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #111;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header p { font-size: 14px; color: #666; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #111;
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { border-color: #999; background: #fff; }
+    textarea::placeholder { color: #aaa; }
+
+    .char-count {
+      font-size: 12px;
+      color: #aaa;
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    .quick-phrases {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .phrase-btn {
+      font-size: 12px;
+      color: #555;
+      background: #f5f5f5;
+      border: 1px solid #e5e5e5;
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .phrase-btn:hover { background: #eee; border-color: #ccc; color: #111; }
+
+    .controls-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 14px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .slider-row label {
+      font-size: 13px;
+      color: #666;
+      min-width: 80px;
+    }
+    .slider-row input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #e0e0e0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1D9E75;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .slider-val {
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .voice-select-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .voice-select-row label {
+      font-size: 13px;
+      color: #666;
+      min-width: 80px;
+    }
+    select {
+      flex: 1;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      background: #fafafa;
+      color: #111;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: #999; }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 1rem;
+    }
+
+    .btn-primary {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+      color: #111;
+    }
+    .btn-primary:hover { background: #f5f5f5; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary.playing {
+      background: #E1F5EE;
+      border-color: #0F6E56;
+      color: #085041;
+    }
+    .btn-primary.playing:hover { background: #c5eedd; }
+
+    .btn-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+      color: #666;
+      font-size: 20px;
+    }
+    .btn-icon:hover { background: #f5f5f5; color: #111; }
+    .btn-icon:active { transform: scale(0.98); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #f5f5f5;
+      font-size: 13px;
+      color: #666;
+      margin-top: 0.75rem;
+      min-height: 40px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.active { background: #1D9E75; }
+    .status-dot.error { background: #E24B4A; }
+
+    .wave {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: auto;
+    }
+    .wave span {
+      display: block;
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: #1D9E75;
+      transform-origin: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .wave.playing span {
+      opacity: 1;
+      animation: wave-bounce 0.8s ease-in-out infinite;
+    }
+    .wave span:nth-child(2) { animation-delay: 0.1s; }
+    .wave span:nth-child(3) { animation-delay: 0.2s; }
+    .wave span:nth-child(4) { animation-delay: 0.15s; }
+    .wave span:nth-child(5) { animation-delay: 0.05s; }
+    @keyframes wave-bounce {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+
+    .no-support {
+      padding: 12px 14px;
+      background: #fff0f0;
+      border: 1px solid #f09595;
+      border-radius: 8px;
+      color: #791F1F;
+      font-size: 13px;
+      margin-top: 0.75rem;
+    }
+
+    svg.icon { width: 18px; height: 18px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>
+      <svg class="icon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+      Chuyển văn bản thành giọng nói
+    </h1>
+    <p>Nhập văn bản tiếng Việt, tùy chỉnh giọng đọc và nhấn Phát</p>
+  </div>
+
+  <div class="card">
+    <textarea id="textInput" placeholder="Nhập văn bản tiếng Việt tại đây...&#10;Ví dụ: Xin chào! Chúc bạn một ngày tốt lành."></textarea>
+    <div class="char-count"><span id="charCount">0</span> ký tự</div>
+    <div class="quick-phrases">
+      <button class="phrase-btn" onclick="insertPhrase('Xin chào! Chúc bạn một ngày tốt lành.')">Lời chào</button>
+      <button class="phrase-btn" onclick="insertPhrase('Cảm ơn bạn rất nhiều vì đã giúp đỡ tôi.')">Cảm ơn</button>
+      <button class="phrase-btn" onclick="insertPhrase('Việt Nam là một đất nước tươi đẹp với nhiều nền văn hóa phong phú.')">Về Việt Nam</button>
+      <button class="phrase-btn" onclick="insertPhrase('Hôm nay thời tiết rất đẹp, bầu trời trong xanh và gió mát.')">Thời tiết</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls-label">Cài đặt giọng đọc</div>
+
+    <div class="voice-select-row">
+      <label for="voiceSelect">Giọng đọc</label>
+      <select id="voiceSelect"></select>
+    </div>
+
+    <div class="slider-row">
+      <label for="rateSlider">Tốc độ</label>
+      <input type="range" id="rateSlider" min="0.5" max="2" step="0.1" value="1">
+      <span class="slider-val" id="rateVal">1.0×</span>
+    </div>
+    <div class="slider-row">
+      <label for="pitchSlider">Cao độ</label>
+      <input type="range" id="pitchSlider" min="0.5" max="2" step="0.1" value="1">
+      <span class="slider-val" id="pitchVal">1.0×</span>
+    </div>
+    <div class="slider-row">
+      <label for="volSlider">Âm lượng</label>
+      <input type="range" id="volSlider" min="0" max="1" step="0.1" value="1">
+      <span class="slider-val" id="volVal">100%</span>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn-primary" id="playBtn" onclick="togglePlay()">
+      <svg class="icon" id="playIcon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      <span id="playLabel">Phát giọng nói</span>
+    </button>
+    <button class="btn-icon" onclick="stopSpeech()" title="Dừng">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+    </button>
+    <button class="btn-icon" onclick="clearText()" title="Xóa văn bản">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+    </button>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Sẵn sàng phát</span>
+    <div class="wave" id="waveAnim">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div id="noSupport" style="display:none;" class="no-support">
+    ⚠️ Trình duyệt của bạn không hỗ trợ Web Speech API. Vui lòng dùng Chrome, Edge hoặc Safari.
+  </div>
+</div>
+
+<script>
+  const synth = window.speechSynthesis;
+  let voices = [];
+  let utterance = null;
+  let isPlaying = false;
+
+  function loadVoices() {
+    voices = synth.getVoices();
+    const select = document.getElementById('voiceSelect');
+    select.innerHTML = '';
+
+    const viVoices = voices.filter(v => v.lang.startsWith('vi'));
+    const otherVoices = voices.filter(v => !v.lang.startsWith('vi'));
+
+    if (viVoices.length > 0) {
+      const grp = document.createElement('optgroup');
+      grp.label = '🇻🇳 Tiếng Việt';
+      viVoices.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = v.name + (v.default ? ' (mặc định)' : '');
+        grp.appendChild(opt);
+      });
+      select.appendChild(grp);
+    }
+
+    if (otherVoices.length > 0) {
+      const grp = document.createElement('optgroup');
+      grp.label = 'Giọng khác';
+      otherVoices.slice(0, 10).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = v.name + ' (' + v.lang + ')';
+        grp.appendChild(opt);
+      });
+      select.appendChild(grp);
+    }
+
+    if (select.options.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Giọng mặc định hệ thống';
+      select.appendChild(opt);
+    }
+  }
+
+  if (synth) {
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  } else {
+    document.getElementById('noSupport').style.display = 'block';
+  }
+
+  document.getElementById('textInput').addEventListener('input', function () {
+    document.getElementById('charCount').textContent = this.value.length;
+  });
+
+  document.getElementById('rateSlider').addEventListener('input', function () {
+    document.getElementById('rateVal').textContent = parseFloat(this.value).toFixed(1) + '×';
+  });
+  document.getElementById('pitchSlider').addEventListener('input', function () {
+    document.getElementById('pitchVal').textContent = parseFloat(this.value).toFixed(1) + '×';
+  });
+  document.getElementById('volSlider').addEventListener('input', function () {
+    document.getElementById('volVal').textContent = Math.round(this.value * 100) + '%';
+  });
+
+  function setStatus(text, state) {
+    document.getElementById('statusText').textContent = text;
+    const dot = document.getElementById('statusDot');
+    dot.className = 'status-dot' + (state === 'active' ? ' active' : state === 'error' ? ' error' : '');
+    document.getElementById('waveAnim').className = 'wave' + (state === 'active' ? ' playing' : '');
+  }
+
+  function setPlayState(playing) {
+    isPlaying = playing;
+    const btn = document.getElementById('playBtn');
+    const icon = document.getElementById('playIcon');
+    const label = document.getElementById('playLabel');
+    if (playing) {
+      btn.className = 'btn-primary playing';
+      icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+      label.textContent = 'Tạm dừng';
+    } else {
+      btn.className = 'btn-primary';
+      icon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+      label.textContent = 'Phát giọng nói';
+    }
+  }
+
+  function togglePlay() {
+    if (!synth) return;
+
+    if (synth.speaking && !synth.paused) {
+      synth.pause();
+      setPlayState(false);
+      document.getElementById('playIcon').innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+      document.getElementById('playLabel').textContent = 'Tiếp tục';
+      setStatus('Đã tạm dừng', '');
+      return;
+    }
+
+    if (synth.paused) {
+      synth.resume();
+      setPlayState(true);
+      setStatus('Đang phát...', 'active');
+      return;
+    }
+
+    const text = document.getElementById('textInput').value.trim();
+    if (!text) {
+      setStatus('Vui lòng nhập văn bản trước', 'error');
+      setTimeout(() => setStatus('Sẵn sàng phát', ''), 2000);
+      return;
+    }
+
+    synth.cancel();
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'vi-VN';
+    utterance.rate = parseFloat(document.getElementById('rateSlider').value);
+    utterance.pitch = parseFloat(document.getElementById('pitchSlider').value);
+    utterance.volume = parseFloat(document.getElementById('volSlider').value);
+
+    const selectedVoiceName = document.getElementById('voiceSelect').value;
+    if (selectedVoiceName) {
+      const voice = voices.find(v => v.name === selectedVoiceName);
+      if (voice) utterance.voice = voice;
+    }
+
+    utterance.onstart = () => { setPlayState(true); setStatus('Đang phát...', 'active'); };
+    utterance.onend = () => {
+      setPlayState(false);
+      setStatus('Đã phát xong ✓', '');
+      setTimeout(() => setStatus('Sẵn sàng phát', ''), 2500);
+    };
+    utterance.onerror = (e) => {
+      setPlayState(false);
+      setStatus('Lỗi: ' + e.error, 'error');
+    };
+
+    synth.speak(utterance);
+  }
+
+  function stopSpeech() {
+    synth && synth.cancel();
+    setPlayState(false);
+    setStatus('Đã dừng', '');
+    setTimeout(() => setStatus('Sẵn sàng phát', ''), 1500);
+  }
+
+  function clearText() {
+    document.getElementById('textInput').value = '';
+    document.getElementById('charCount').textContent = '0';
+    stopSpeech();
+  }
+
+  function insertPhrase(text) {
+    const ta = document.getElementById('textInput');
+    ta.value = text;
+    document.getElementById('charCount').textContent = text.length;
+    ta.focus();
+  }
+</script>
+</body>
+</html>
